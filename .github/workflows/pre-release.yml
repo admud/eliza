@@ -26,8 +26,8 @@ jobs:
 
             - name: Configure Git
               run: |
-                  git config user.name "${{ github.actor }}"
-                  git config user.email "${{ github.actor }}@users.noreply.github.com"
+                  git config user.name "$GITHUB_ACTOR"
+                  git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
             - name: "Setup npm for npmjs"
               run: |
@@ -45,9 +45,14 @@ jobs:
 
             - name: Tag and Publish Packages
               id: tag_publish
+              env:
+                  RELEASE_TYPE: ${{ github.event_name == 'push' && 'prerelease' || github.event.inputs.release_type }}
               run: |
-                  RELEASE_TYPE=${{ github.event_name == 'push' && 'prerelease' || github.event.inputs.release_type }}
-                  npx lerna version $RELEASE_TYPE --conventional-commits --yes --no-private --force-publish
+                  case "$RELEASE_TYPE" in
+                      prerelease|prepatch|patch|minor|preminor|major) ;;
+                      *) echo "Unsupported release type" >&2; exit 1 ;;
+                  esac
+                  npx lerna version "$RELEASE_TYPE" --conventional-commits --yes --no-private --force-publish
                   npx lerna publish from-git --yes --dist-tag next
 
             - name: Get Version Tag
